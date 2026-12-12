@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>체육대회 점수판 홍보 포스터</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* A4 세로, 150dpi = 1240 x 1754 */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{word-break:keep-all;width:1240px;height:1754px;overflow:hidden;font-family:Pretendard,"Malgun Gothic",sans-serif;color:#fff;background:#c23b20;position:relative}
+.lanes{position:absolute;inset:0;width:100%;height:100%}
+.wrap{position:relative;height:100%;padding:84px 92px 72px;display:flex;flex-direction:column}
+.kicker{font-size:40px;font-weight:800;opacity:.92;margin:0 0 18px}
+h1{font:400 160px/0.98 "Black Han Sans",sans-serif;margin:0;letter-spacing:-.01em}
+.sub{font-size:42px;font-weight:700;line-height:1.35;margin:28px 0 0;max-width:860px}
+
+.board{margin:48px 0 56px;background:#fff;color:#0e1116;border-radius:36px;padding:30px;display:grid;gap:16px;box-shadow:0 30px 0 #8f2a14}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#eef0f3;border-radius:20px;padding:8px}
+.tabs span{text-align:center;font-weight:900;font-size:30px;padding:14px 0;border-radius:14px;color:#545b66}
+.tabs .on{background:#c23b20;color:#fff}
+.row{position:relative;overflow:hidden;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:26px;background:#eef0f3;border-radius:22px;padding:14px 30px 14px 14px;border:4px solid transparent}
+.row i{position:absolute;inset:0 auto 0 0;background:rgba(194,59,32,.13)}
+.row>*:not(i){position:relative}
+.rk{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:44px;background:#fff;border:4px solid #d5d9e0}
+.g .rk{background:#f3b61f;border-color:#f3b61f;color:#2b1d00}.g{border-color:#f3b61f}
+.s .rk{background:#c3cad4;border-color:#c3cad4}
+.b .rk{background:#cd8448;border-color:#cd8448;color:#2a1300}
+.nm{font-weight:800;font-size:54px}
+.sc{font-weight:900;font-size:86px;line-height:1;font-variant-numeric:tabular-nums}
+.sc small{font-size:30px;color:#545b66;margin-left:4px}
+.up{display:inline-block;font-size:26px;font-weight:900;color:#fff;background:#22a559;border-radius:999px;padding:4px 14px;margin-left:16px;vertical-align:middle}
+
+.foot{margin-top:auto;display:grid;grid-template-columns:auto 1fr;gap:48px;align-items:center;background:#0e1116;border-radius:36px;padding:40px 48px}
+.qr{background:#fff;padding:18px;border-radius:20px;width:280px;height:280px}
+.qr svg{display:block;width:100%;height:100%}
+.how{font-size:44px;font-weight:900;line-height:1.25;margin:0 0 18px}
+.url{font-size:25px;font-weight:700;color:#ffd9cf;white-space:nowrap;margin:0 0 22px}
+.feat{display:flex;flex-wrap:wrap;gap:12px}
+.feat span{font-size:28px;font-weight:800;border:3px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 20px}
+</style>
+</head>
+<body>
+<svg class="lanes" viewBox="0 0 1240 1754" preserveAspectRatio="none" aria-hidden="true">
+  <g fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="6">
+    <path d="M1240 300 C 900 420, 760 760, 820 1754"/>
+    <path d="M1240 400 C 960 510, 860 820, 930 1754"/>
+    <path d="M1240 500 C 1020 600, 960 880, 1040 1754"/>
+    <path d="M1240 600 C 1080 690, 1060 940, 1150 1754"/>
+  </g>
+</svg>
+<div class="wrap">
+  <p class="kicker">우리 학교 체육대회</p>
+  <h1>실시간<br>점수판</h1>
+  <p class="sub">우리 반은 지금 몇 등일까? 휴대폰으로 학년별 순위를 바로 확인하세요.</p>
+
+  <div class="board">
+    <div class="tabs"><span>1학년</span><span class="on">2학년</span><span>3학년</span><span>전체</span></div>
+    <div class="row g"><i style="width:100%"></i><span class="rk">1</span><span class="nm">4반 <span class="up">+10</span></span><span class="sc">102<small>점</small></span></div>
+    <div class="row s"><i style="width:93%"></i><span class="rk">2</span><span class="nm">1반</span><span class="sc">95<small>점</small></span></div>
+    <div class="row b"><i style="width:86%"></i><span class="rk">3</span><span class="nm">3반</span><span class="sc">88<small>점</small></span></div>
+    
+  </div>
+
+  <div class="foot">
+    <div class="qr" id="qr"></div>
+    <div>
+      <p class="how">휴대폰 카메라로<br>QR 코드를 비춰 보세요</p>
+      <p class="url">siro00197-inje.github.io/sports-day-scoreboard</p>
+      <div class="feat"><span>학년별·전교 순위</span><span>점수 바뀌면 순위도 바로</span><span>설치 없이 바로</span></div>
+    </div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+  const q = qrcode(0, 'M');
+  q.addData('https://siro00197-inje.github.io/sports-day-scoreboard/');
+  q.make();
+  document.getElementById('qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
+}
+</script>
+</body>
+</html>
