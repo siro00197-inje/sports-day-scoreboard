@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체육대회 점수판</title>
+<meta name="claude:search" content="학급별 점수를 입력하면 순위가 자동으로 바뀌는 체육대회 점수판입니다. 1~3학년 탭과 전체 탭에서 학년별 또는 전교 순위를 볼 수 있고, 학급마다 +1, +5, +10 버튼과 직접 입력칸이 있고, 1·2·3위는 금·은·동으로 표시됩니다. 육상 트랙 색 띠 아래에 큰 숫자로 순위표가 보이며, 보기 모드로 바꾸면 전광판처럼 크게 보입니다. 운동회 점수판, 반 대항전 스코어보드라고도 부릅니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#121419);
+  --panel:light-dark(#eef0f3,#1d2028);
+  --line:light-dark(#d5d9e0,#2c303a);
+  --ink:light-dark(#0e1116,#f6f7f9);
+  --mute:light-dark(#545b66,#a3aab6);
+  --track:#c23b20;
+  --trackDeep:#9c2c15;
+  --tint:light-dark(rgba(194,59,32,.13),rgba(194,59,32,.26));
+  --gold:#f3b61f;--silver:#c3cad4;--bronze:#cd8448;
+  --ok:#22a559;
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+/* 트랙 띠 */
+header{background:var(--track);color:#fff;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;inset:auto 0 0 0;height:14px;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.9) 3px 5px,transparent 5px 9px);opacity:.55;pointer-events:none}
+.top{max-width:1240px;margin:0 auto;padding:22px 20px 34px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px}
+h1{margin:0;flex:1 1 320px;font:400 clamp(34px,6vw,60px)/1.05 "Black Han Sans","Pretendard",sans-serif;letter-spacing:.01em}
+h1 button{all:unset;cursor:default;overflow-wrap:anywhere}
+body.edit h1 button{cursor:pointer;border-bottom:3px dashed rgba(255,255,255,.55)}
+.hctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;background:var(--trackDeep);border-radius:999px;padding:4px}
+.seg button{border:0;background:transparent;color:#fff;font-weight:800;font-size:18px;min-height:46px;padding:0 20px;border-radius:999px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--trackDeep)}
+.ghost{border:2px solid rgba(255,255,255,.7);background:transparent;color:#fff;font-weight:800;font-size:17px;min-height:50px;padding:0 18px;border-radius:999px}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:700;background:rgba(0,0,0,.22);padding:8px 14px;border-radius:999px;white-space:nowrap}
+.status i{width:11px;height:11px;border-radius:50%;background:#ddd;flex:none}
+.status[data-s=live] i{background:#5ff28f;box-shadow:0 0 0 4px rgba(95,242,143,.25)}
+.status[data-s=local] i{background:#ffd34d}
+.status[data-s=slow] i,.status[data-s=err] i{background:#ff8a7a}
+
+main{max-width:1240px;margin:0 auto;padding:22px 16px 60px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+body.view .tools{display:none}
+.tools button{min-height:52px;padding:0 20px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font-weight:800;font-size:18px}
+.tools .primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools button:disabled{opacity:.4;cursor:default}
+
+/* 학년 탭 */
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--panel);padding:6px;border-radius:18px;margin:0 0 16px}
+.tabs button{border:0;background:transparent;min-height:56px;border-radius:13px;font-weight:900;font-size:clamp(18px,3.2vw,24px);color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--track);color:#fff}
+
+/* 순위표 */
+ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.row{position:relative;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 18px;
+  padding:14px 22px 14px 14px;background:var(--panel);border-radius:20px;border:3px solid transparent}
+.bar{position:absolute;inset:0 auto 0 0;width:var(--w,0%);background:var(--tint);transition:width .6s ease;pointer-events:none}
+.row>*:not(.bar){position:relative}
+.rank{display:grid;place-items:center;width:clamp(52px,8vw,84px);aspect-ratio:1;border-radius:50%;
+  background:var(--bg);border:3px solid var(--line);font-weight:900;font-size:clamp(24px,4.4vw,44px);font-variant-numeric:tabular-nums}
+.r1 .rank{background:var(--gold);border-color:var(--gold);color:#2b1d00}
+.r2 .rank{background:var(--silver);border-color:var(--silver);color:#1b2028}
+.r3 .rank{background:var(--bronze);border-color:var(--bronze);color:#2a1300}
+.r1{border-color:var(--gold)}
+.name{all:unset;font-weight:800;font-size:clamp(26px,5vw,54px);line-height:1.1;overflow-wrap:anywhere}
+body.edit .name{cursor:pointer;text-decoration:underline dotted 3px;text-underline-offset:8px;text-decoration-color:var(--mute)}
+body.edit .name:focus-visible{outline:3px solid var(--gold);outline-offset:4px;border-radius:6px}
+.score{font-weight:900;font-size:clamp(44px,9vw,104px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;text-align:end}
+.score small{font-size:.32em;font-weight:800;color:var(--mute);margin-inline-start:4px;letter-spacing:0}
+.bump{animation:bump .5s ease}
+@keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.18);color:var(--track)}100%{transform:scale(1)}}
+.ctl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;padding-top:6px}
+body.view .ctl{display:none}
+.ctl button{min-height:56px;min-width:64px;padding:0 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:900;font-size:22px;font-variant-numeric:tabular-nums}
+.ctl .plus{background:var(--track);border-color:var(--track);color:#fff}
+.amt{display:flex;gap:8px;flex:1 1 220px;max-width:340px}
+.amt input{flex:1;min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:0 14px;font-size:22px;font-weight:800;width:100%}
+.amt button{background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:19px}
+
+body.view ol{gap:14px}
+body.view .row{padding:18px 26px 18px 18px}
+body.view .name{font-size:clamp(30px,6.4vw,80px)}
+body.view .score{font-size:clamp(52px,11vw,140px)}
+body.view .rank{width:clamp(58px,9.5vw,104px);font-size:clamp(28px,5vw,54px)}
+
+.empty{padding:40px 20px;text-align:center;border:3px dashed var(--line);border-radius:20px;font-size:22px;font-weight:700;color:var(--mute)}
+.empty button{margin-top:16px;min-height:56px;padding:0 24px;border-radius:14px;border:0;background:var(--track);color:#fff;font-weight:800;font-size:20px}
+.note{margin:22px 0 0;color:var(--mute);font-size:16px}
+
+/* 대화상자 */
+dialog{border:0;border-radius:22px;padding:0;width:min(460px,calc(100vw - 32px));background:var(--bg);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+dialog::backdrop{background:rgba(10,12,16,.6)}
+dialog form{padding:24px;display:grid;gap:16px}
+dialog h2{margin:0;font-size:26px;line-height:1.2}
+dialog p{margin:0;font-size:18px;color:var(--mute)}
+dialog label{display:grid;gap:6px;font-weight:700;font-size:17px}
+dialog input{min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--panel);padding:0 14px;font-size:22px;font-weight:700;width:100%}
+.dbtn{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.dbtn button{min-height:54px;padding:0 22px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font-weight:800;font-size:18px}
+.dbtn .ok{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dbtn .danger{margin-inline-end:auto;background:transparent;color:var(--track);border-color:var(--track)}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:999px;font-weight:800;font-size:18px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1}
+
+@media(max-width:600px){
+  .top{padding:16px 14px 30px}
+  .row{gap:4px 12px;padding:12px 14px 12px 10px;border-radius:16px}
+  .ctl button{flex:1 1 0;min-width:0;padding:0 6px}
+  .amt{max-width:none;flex-basis:100%}
+  .tools button{flex:1 1 auto}
+  .status{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body class="edit">
+<header>
+  <div class="top">
+    <h1><button type="button" id="title">체육대회 점수판</button></h1>
+    <div class="hctl">
+      <span class="status" id="status" data-s="wait"><i></i><span>불러오는 중…</span></span>
+      <div class="seg" role="group" aria-label="화면 모드">
+        <button type="button" id="mEdit" aria-pressed="true">입력</button>
+        <button type="button" id="mView" aria-pressed="false">보기</button>
+      </div>
+      <button type="button" class="ghost" id="full">전체화면</button>
+      <button type="button" class="ghost" id="login" hidden>선생님 로그인</button>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="tools">
+    <button type="button" class="primary" id="add">학급 추가</button>
+    <button type="button" id="undo" disabled>되돌리기</button>
+    <button type="button" id="reset">모두 0점으로</button>
+    <button type="button" id="import">파일로 불러오기</button>
+    <input type="file" id="file" accept=".csv,text/csv,text/plain" hidden>
+  </div>
+  <div class="tabs" role="tablist" aria-label="학년" id="tabs">
+    <button type="button" role="tab" data-g="1">1학년</button>
+    <button type="button" role="tab" data-g="2">2학년</button>
+    <button type="button" role="tab" data-g="3">3학년</button>
+    <button type="button" role="tab" data-g="all">전체</button>
+  </div>
+  <ol id="board" aria-live="polite"></ol>
+  <div id="empty"></div>
+  <p class="note" id="note"></p>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dform"></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="firebase-config.js"></script>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const KEY = 'sports-scoreboard-v2', MODE_KEY = 'sports-scoreboard-mode', TAB_KEY = 'sports-scoreboard-tab';
+const GRADES = 3, PER_GRADE = 7;
+let tab = 'all';
+const readClass = d => ({ name: String(d.name ?? ''), grade: Number(d.grade) || 0, score: Number(d.score) || 0, created: Number(d.created) || 0 });
+const label = c => tab === 'all' && c.grade ? `${c.grade}학년 ${c.name}` : c.name;
+const DEFAULT_TITLE = '체육대회 점수판';
+const board = $('#board');
+
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const newId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+let mode = 'wait';          // wait | local | db
+let db = null, loaded = false, readOnly = false;
+let title = DEFAULT_TITLE;
+const classes = new Map();  // id -> {name, score, created}
+const els = new Map();      // id -> <li>
+const undo = [];
+let prefEdit = lsGet(MODE_KEY) !== 'view', editing = prefEdit;
+let fb = false, fbUser = null;   // Firebase 모드 여부, 로그인한 사용자
+tab = ['1', '2', '3', 'all'].includes(lsGet(TAB_KEY)) ? lsGet(TAB_KEY) : 'all';
+
+/* ---------- 상태 표시 ---------- */
+const STATUS = {
+  wait: '불러오는 중…',
+  live: '실시간 연동 중',
+  local: '이 기기에만 저장',
+  slow: '연결이 늦어요',
+  err: '연결이 끊겼어요',
+};
+function setStatus(s) {
+  const el = $('#status'); el.dataset.s = s;
+  el.lastElementChild.textContent = readOnly ? STATUS[s] + ' · 보기 전용' : STATUS[s];
+  if (fb && readOnly && (s === 'live' || s === 'wait')) {
+    $('#note').textContent = fbUser
+      ? '로그인한 계정에 입력 권한이 없어요. firestore.rules의 이메일이 맞는지 확인해 주세요.'
+      : '누구나 점수를 볼 수 있어요. 점수를 입력하려면 위쪽 "선생님 로그인"을 누르고 비밀번호를 넣어 주세요.';
+    return;
+  }
+  const notes = {
+    local: '점수는 이 브라우저에 저장되어 새로고침해도 남아 있어요. 다른 기기와 함께 쓰려면 온라인 링크로 열어 주세요.',
+    live: '이 링크를 연 모든 기기에 점수가 바로 반영돼요. 같은 학급을 두 사람이 동시에 누르면 한쪽만 반영될 수 있으니 입력은 한 사람이 맡는 게 좋아요.',
+    slow: '서버 응답을 기다리는 중이에요. 화면의 점수가 최신이 아닐 수 있어요.',
+    err: '연결이 끊겼어요. 페이지를 다시 열어 주세요.',
+  };
+  $('#note').textContent = notes[s] || '';
+}
+
+/* ---------- 저장 ---------- */
+function saveLocal() {
+  lsSet(KEY, JSON.stringify({ title, classes: [...classes].map(([id, c]) => ({ id, ...c })) }));
+}
+function seedData() {
+  const t = Date.now(), out = [];
+  for (let g = 1; g <= GRADES; g++) for (let n = 1; n <= PER_GRADE; n++)
+    out.push({ id: `g${g}c${n}`, name: n + '반', grade: g, score: 0, created: t + g * 100 + n });
+  return out;
+}
+function loadLocal() {
+  let d = null;
+  try { d = JSON.parse(lsGet(KEY)); } catch {}
+  if (d && Array.isArray(d.classes)) {
+    title = typeof d.title === 'string' && d.title ? d.title : DEFAULT_TITLE;
+    for (const c of d.classes) classes.set(String(c.id), readClass(c));
+  } else {
+    for (const c of seedData()) classes.set(c.id, readClass(c));
+    saveLocal();
+  }
+}
+
+const busy = new Set(), dirty = new Set();
+async function flush(id) {
+  if (busy.has(id)) { dirty.add(id); return; }
+  busy.add(id);
+  try {
+    do {
+      dirty.delete(id);
+      const c = classes.get(id);
+      const ref = db.collection('classes').doc(id);
+      if (c) await ref.set({ name: c.name, grade: c.grade, score: c.score, created: c.created });
+      else await ref.delete();
+    } while (dirty.has(id));
+  } catch (e) { writeFailed(e); }
+  finally { busy.delete(id); dirty.delete(id); }
+}
+function writeFailed(e) {
+  if (e && (e.code === 'invalid_argument' || e.code === 'permission-denied')) {
+    readOnly = true; applyReadOnly();
+    toast(fb ? '이 계정은 입력 권한이 없어요. 점수는 저장되지 않았어요.' : '이 링크는 보기 전용이에요. 점수는 저장되지 않았어요.');
+  } else if (e && e.code === 'quota_exceeded') {
+    toast('저장 공간이 가득 찼어요. 쓰지 않는 학급을 지워 주세요.');
+  } else {
+    toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요.');
+  }
+}
+
+function put(id, data) {
+  if (data) classes.set(id, { ...data }); else classes.delete(id);
+  if (mode === 'local') saveLocal();
+  else if (mode === 'db') flush(id);
+}
+let titleBusy = false;
+async function putTitle(t) {
+  title = t || DEFAULT_TITLE; renderTitle();
+  if (mode === 'local') saveLocal();
+  else if (mode === 'db') {
+    titleBusy = true;
+    try { await db.doc('meta/board').set({ title }); } catch (e) { writeFailed(e); }
+    titleBusy = false;
+  }
+}
+
+/* ---------- 되돌리기 ---------- */
+function remember(ids) {
+  undo.push(ids.map(id => ({ id, data: classes.has(id) ? { ...classes.get(id) } : null })));
+  if (undo.length > 60) undo.shift();
+  $('#undo').disabled = false;
+}
+function doUndo() {
+  const step = undo.pop();
+  if (!step) return;
+  for (const { id, data } of step) put(id, data);
+  $('#undo').disabled = !undo.length;
+  render(); toast('되돌렸어요');
+}
+
+/* ---------- 화면 ---------- */
+function sorted() {
+  return [...classes].map(([id, c]) => ({ id, ...c }))
+    .filter(c => tab === 'all' || c.grade === Number(tab))
+    .sort((a, b) => b.score - a.score || a.grade - b.grade || a.created - b.created || a.id.localeCompare(b.id));
+}
+function rowEl(id) {
+  const li = document.createElement('li');
+  li.className = 'row'; li.dataset.id = id;
+  li.innerHTML = `<div class="bar"></div><span class="rank"></span>
+    <button type="button" class="name" data-act="edit"></button>
+    <span class="score"><b></b><small>점</small></span>
+    <div class="ctl">
+      <button type="button" data-d="-1" aria-label="1점 빼기">−1</button>
+      <button type="button" class="plus" data-d="1">+1</button>
+      <button type="button" class="plus" data-d="5">+5</button>
+      <button type="button" class="plus" data-d="10">+10</button>
+      <form class="amt"><input type="number" inputmode="numeric" step="1" placeholder="직접 입력" aria-label="더할 점수 (빼려면 앞에 - 입력)"><button type="submit">더하기</button></form>
+    </div>`;
+  els.set(id, li);
+  return li;
+}
+function render() {
+  const list = sorted();
+  const max = Math.max(1, ...list.map(c => c.score));
+  const before = new Map();
+  for (const el of board.children) before.set(el, el.getBoundingClientRect().top);
+  const focused = document.activeElement;
+
+  const keep = new Set(list.map(c => c.id));
+  for (const [id, el] of els) if (!keep.has(id)) { el.remove(); els.delete(id); }
+
+  list.forEach((c, i) => {
+    const el = els.get(c.id) || rowEl(c.id);
+    const rank = 1 + list.filter(o => o.score > c.score).length;
+    el.className = 'row' + (c.score > 0 && rank <= 3 ? ' r' + rank : '');
+    el.querySelector('.rank').textContent = rank;
+    el.querySelector('.rank').setAttribute('aria-label', rank + '위');
+    el.querySelector('.name').textContent = label(c);
+    el.querySelector('.name').tabIndex = editing ? 0 : -1;
+    const s = el.querySelector('.score b');
+    if (s.textContent !== String(c.score)) {
+      if (s.textContent !== '') { const sc = el.querySelector('.score'); sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); }
+      s.textContent = c.score;
+    }
+    el.querySelector('.bar').style.setProperty('--w', Math.max(0, c.score) / max * 100 + '%');
+    if (board.children[i] !== el) board.insertBefore(el, board.children[i] || null);
+  });
+
+  if (focused && focused !== document.activeElement && document.contains(focused)) focused.focus({ preventScroll: true });
+
+  // 줄이 자리를 바꿀 때 부드럽게 이동
+  for (const el of board.children) {
+    if (!before.has(el)) continue;
+    const dy = before.get(el) - el.getBoundingClientRect().top;
+    if (!dy) continue;
+    el.style.transition = 'none';
+    el.style.transform = `translateY(${dy}px)`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.style.transition = 'transform .55s cubic-bezier(.2,.8,.2,1)';
+      el.style.transform = '';
+    }));
+  }
+  renderEmpty();
+}
+function renderEmpty() {
+  const box = $('#empty');
+  for (const b of document.querySelectorAll('#tabs button')) b.setAttribute('aria-selected', b.dataset.g === tab);
+  if (board.children.length) { box.innerHTML = ''; return; }
+  if (mode === 'wait' || (mode === 'db' && !loaded)) { box.innerHTML = '<div class="empty">점수를 불러오는 중이에요…</div>'; return; }
+  if (classes.size) { box.innerHTML = `<div class="empty">${tab}학년 학급이 없어요.${editing && !readOnly ? ' 학급 추가로 넣어 주세요.' : ''}</div>`; return; }
+  box.innerHTML = `<div class="empty">아직 학급이 없어요.${editing && !readOnly ? `<br><button type="button" id="seed">1~${GRADES}학년 ${PER_GRADE}반씩 만들기</button>` : ''}</div>`;
+}
+function renderTitle() {
+  $('#title').textContent = title;
+  document.title = title === DEFAULT_TITLE ? DEFAULT_TITLE : title + ' · 점수판';
+}
+function setEditing(on) {
+  if (on !== undefined) { prefEdit = on; lsSet(MODE_KEY, on ? 'edit' : 'view'); }
+  editing = prefEdit && !readOnly;
+  document.body.classList.toggle('edit', editing);
+  document.body.classList.toggle('view', !editing);
+  $('#mEdit').setAttribute('aria-pressed', editing);
+  $('#mView').setAttribute('aria-pressed', !editing);
+  render();
+}
+function applyReadOnly() {
+  $('.seg').hidden = readOnly;
+  setEditing();
+  setStatus($('#status').dataset.s);
+}
+let toastT;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200);
+}
+
+/* ---------- 동작 ---------- */
+function addScore(id, d) {
+  const c = classes.get(id);
+  if (!c || readOnly || !d) return;
+  remember([id]);
+  put(id, { ...c, score: c.score + d });
+  render();
+}
+function addClass(name, grade) {
+  const id = newId();
+  remember([id]);
+  put(id, { name, grade, score: 0, created: Date.now() });
+  render();
+}
+function seedClasses() {
+  const list = seedData();
+  remember(list.map(c => c.id));
+  for (const c of list) put(c.id, readClass(c));
+  render();
+}
+
+/* 대화상자: fields = [{key,label,value,type}] */
+function ask({ heading, text, fields = [], ok, okClass = 'ok', danger, onOk }) {
+  const dlg = $('#dlg'), f = $('#dform');
+  f.innerHTML = `<h2>${esc(heading)}</h2>${text ? `<p>${esc(text)}</p>` : ''}
+    ${fields.map(x => `<label>${esc(x.label)}<input name="${x.key}" type="${x.type || 'text'}" ${x.type === 'number' ? 'inputmode="numeric" step="1"' : x.type === 'password' ? 'autocomplete="current-password"' : 'maxlength="20"'} value="${esc(x.value ?? '')}" required></label>`).join('')}
+    <div class="dbtn">${danger ? `<button type="button" class="danger" data-x="danger">${esc(danger.label)}</button>` : ''}
+    <button type="button" data-x="cancel">취소</button><button type="submit" class="${okClass}">${esc(ok)}</button></div>`;
+  f.onsubmit = e => {
+    e.preventDefault();
+    const vals = Object.fromEntries(new FormData(f));
+    if (onOk(vals) !== false) dlg.close();
+  };
+  f.onclick = e => {
+    const x = e.target.closest('[data-x]')?.dataset.x;
+    if (x === 'cancel') dlg.close();
+    if (x === 'danger') { dlg.close(); danger.fn(); }
+  };
+  dlg.showModal();
+  const first = f.querySelector('input'); if (first) { first.focus(); first.select(); }
+}
+
+board.addEventListener('click', e => {
+  const row = e.target.closest('.row'); if (!row || !editing) return;
+  const id = row.dataset.id;
+  const d = e.target.closest('[data-d]');
+  if (d) { addScore(id, Number(d.dataset.d)); return; }
+  if (e.target.closest('[data-act=edit]')) {
+    const c = classes.get(id); if (!c) return;
+    ask({
+      heading: '학급 고치기',
+      fields: [{ key: 'name', label: '학급 이름', value: c.name }, { key: 'score', label: '점수', value: c.score, type: 'number' }],
+      ok: '저장',
+      danger: { label: '학급 삭제', fn: () => ask({
+        heading: `${c.name}을(를) 삭제할까요?`, text: '삭제해도 되돌리기로 다시 살릴 수 있어요.',
+        ok: '삭제', okClass: 'ok', onOk: () => { remember([id]); put(id, null); render(); toast(`${c.name} 삭제됨`); }
+      }) },
+      onOk: v => {
+        const name = v.name.trim(); if (!name) return false;
+        const score = Math.round(Number(v.score)); if (!Number.isFinite(score)) return false;
+        const cur = classes.get(id); if (!cur) return;
+        if (cur.name === name && cur.score === score) return;
+        remember([id]); put(id, { ...cur, name, score }); render();
+      }
+    });
+  }
+});
+board.addEventListener('submit', e => {
+  e.preventDefault();
+  const row = e.target.closest('.row'); const inp = e.target.querySelector('input');
+  const n = Math.round(Number(inp.value));
+  if (!inp.value || !Number.isFinite(n) || !n) { inp.focus(); return; }
+  addScore(row.dataset.id, n);
+  inp.value = '';
+  toast(`${classes.get(row.dataset.id)?.name ?? ''} ${n > 0 ? '+' : ''}${n}점`);
+});
+$('#empty').addEventListener('click', e => { if (e.target.id === 'seed') seedClasses(); });
+$('#add').onclick = () => ask({
+  heading: '학급 추가',
+  fields: [{ key: 'grade', label: `학년 (1~${GRADES})`, value: tab === 'all' ? 1 : tab, type: 'number' }, { key: 'name', label: '학급 이름', value: '' }], ok: '추가',
+  onOk: v => {
+    const n = v.name.trim(), g = Math.round(Number(v.grade));
+    if (!n || !(g >= 1 && g <= GRADES)) return false;
+    addClass(n, g); toast(`${g}학년 ${n} 추가됨`);
+  }
+});
+$('#tabs').addEventListener('click', e => {
+  const g = e.target.closest('[data-g]')?.dataset.g; if (!g || g === tab) return;
+  tab = g; lsSet(TAB_KEY, tab);
+  for (const el of els.values()) el.remove(); els.clear();
+  render();
+});
+$('#reset').onclick = () => ask({
+  heading: '모든 점수를 0점으로 바꿀까요?', text: '전 학년 모든 학급의 점수를 지워요. 학급은 그대로 남고, 되돌리기로 되살릴 수 있어요.', ok: '0점으로 바꾸기',
+  onOk: () => {
+    const ids = [...classes.keys()].filter(id => classes.get(id).score !== 0);
+    if (!ids.length) return;
+    remember(ids);
+    for (const id of ids) put(id, { ...classes.get(id), score: 0 });
+    render(); toast('모든 점수를 0점으로 바꿨어요');
+  }
+});
+$('#undo').onclick = doUndo;
+
+/* CSV 불러오기: 학년,반,점수 */
+function decode(buf) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+  catch { try { return new TextDecoder('euc-kr').decode(buf); } catch { return ''; } }
+}
+function parseCsv(text) {
+  const rows = [], bad = [];
+  text.replace(/^﻿/, '').split(/\r?\n/).forEach((line, i) => {
+    const cells = line.split(',').map(s => s.trim().replace(/^"|"$/g, '').trim());
+    if (!cells.join('')) return;
+    if (i === 0 && /학년|grade/i.test(cells[0])) return; // 머리글
+    const g = parseInt(cells[0], 10);
+    let name = cells[1] || '';
+    if (/^\d+$/.test(name)) name += '반';
+    const score = Math.round(Number(cells[2]));
+    if (!(g >= 1 && g <= GRADES) || !name || !Number.isFinite(score)) { bad.push(i + 1); return; }
+    rows.push({ grade: g, name: name.slice(0, 20), score });
+  });
+  return { rows, bad };
+}
+function applyImport(rows) {
+  const plan = rows.map(r => {
+    const hit = [...classes].find(([, c]) => c.grade === r.grade && c.name === r.name);
+    return { ...r, id: hit ? hit[0] : newId() + r.grade };
+  });
+  remember(plan.map(p => p.id));
+  const t = Date.now();
+  plan.forEach((p, i) => {
+    const cur = classes.get(p.id);
+    put(p.id, cur ? { ...cur, score: p.score } : { name: p.name, grade: p.grade, score: p.score, created: t + i });
+  });
+  render();
+  toast(`${plan.length}개 학급 점수를 불러왔어요`);
+}
+$('#import').onclick = () => { $('#file').value = ''; $('#file').click(); };
+$('#file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const { rows, bad } = parseCsv(decode(await f.arrayBuffer()));
+  if (!rows.length) {
+    ask({ heading: '불러올 점수가 없어요', text: '첫 줄은 "학년,반,점수", 그 아래는 "2,4,35"처럼 한 줄에 한 학급씩 적은 CSV 파일인지 확인해 주세요.', ok: '확인', onOk: () => {} });
+    return;
+  }
+  const isNew = rows.filter(r => ![...classes.values()].some(c => c.grade === r.grade && c.name === r.name)).length;
+  ask({
+    heading: `${rows.length}개 학급 점수를 불러올까요?`,
+    text: `파일의 점수로 바꿔요.${isNew ? ` 없는 학급 ${isNew}개는 새로 만들어요.` : ''}${bad.length ? ` 읽지 못한 줄: ${bad.slice(0, 8).join(', ')}번째.` : ''} 되돌리기로 이전 점수를 되살릴 수 있어요.`,
+    ok: '불러오기', onOk: () => applyImport(rows)
+  });
+};
+$('#title').onclick = () => { if (!editing) return; ask({
+  heading: '제목 바꾸기', fields: [{ key: 't', label: '점수판 제목', value: title }], ok: '저장',
+  onOk: v => { const t = v.t.trim(); if (!t) return false; putTitle(t); }
+}); };
+$('#mEdit').onclick = () => setEditing(true);
+$('#mView').onclick = () => setEditing(false);
+const full = $('#full');
+if (!document.fullscreenEnabled) full.hidden = true;
+full.onclick = () => {
+  const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  Promise.resolve(p).catch(() => toast('이 화면에서는 전체화면을 쓸 수 없어요'));
+};
+document.addEventListener('fullscreenchange', () => { full.textContent = document.fullscreenElement ? '전체화면 끝내기' : '전체화면'; });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z' && editing && !$('#dlg').open && !/INPUT/.test(document.activeElement.tagName)) { e.preventDefault(); doUndo(); }
+});
+
+/* ---------- 시작 ---------- */
+function startLocal() {
+  mode = 'local';
+  loadLocal(); renderTitle(); setStatus('local'); render();
+}
+function startDb(store) {
+  mode = 'db'; db = store; setStatus('wait'); render();
+  let timer = setTimeout(() => setStatus('slow'), 10000);
+  // Firebase는 서버 확인(fromCache:false) 알림을 받으려면 includeMetadataChanges가 필요
+  const listen = (q, next, err) => fb ? q.onSnapshot({ includeMetadataChanges: true }, next, err) : q.onSnapshot(next, err);
+  listen(db.collection('classes'), snap => {
+    if (!snap.metadata.fromCache) { loaded = true; clearTimeout(timer); setStatus('live'); }
+    for (const ch of snap.docChanges()) {
+      const id = ch.doc.id;
+      if (busy.has(id) || dirty.has(id)) continue;
+      if (ch.type === 'removed') classes.delete(id);
+      else {
+        classes.set(id, readClass(ch.doc.data() || {}));
+      }
+    }
+    render();
+  }, () => { clearTimeout(timer); loaded = true; setStatus('err'); render(); });
+  listen(db.doc('meta/board'), s => {
+    if (titleBusy) return;
+    const t = s.exists ? s.data().title : '';
+    title = typeof t === 'string' && t ? t : DEFAULT_TITLE;
+    renderTitle();
+  }, () => {});
+}
+
+/* GitHub Pages 등 일반 웹: firebase-config.js에 설정이 있으면 Firebase로 실시간 공유 */
+const loadScript = src => new Promise((res, rej) => {
+  const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+});
+async function startFirebase(cfg) {
+  const base = 'https://www.gstatic.com/firebasejs/10.14.1/';
+  try {
+    await loadScript(base + 'firebase-app-compat.js');
+    await Promise.all([loadScript(base + 'firebase-firestore-compat.js'), loadScript(base + 'firebase-auth-compat.js')]);
+    firebase.initializeApp(cfg);
+  } catch {
+    toast('실시간 연동을 불러오지 못해 이 기기에만 저장해요');
+    startLocal(); return;
+  }
+  fb = true; readOnly = true;
+  const auth = firebase.auth(), btn = $('#login');
+  btn.hidden = false;
+  // 입력용 공용 계정: 비밀번호는 Firebase 서버가 확인한다
+  const loginEmail = window.SCOREBOARD_LOGIN_EMAIL || 'teacher@scoreboard.app';
+  btn.onclick = async () => {
+    if (fbUser) { await auth.signOut(); toast('로그아웃했어요'); return; }
+    let trying = false;
+    ask({
+      heading: '점수 입력 비밀번호',
+      text: '점수를 입력하려면 비밀번호를 넣어 주세요. 보기만 할 때는 필요 없어요.',
+      fields: [{ key: 'pw', label: '비밀번호', value: '', type: 'password' }],
+      ok: '로그인',
+      onOk: v => {
+        if (trying) return false;
+        trying = true;
+        auth.signInWithEmailAndPassword(loginEmail, v.pw).then(() => {
+          $('#dlg').close(); toast('로그인했어요. 이제 점수를 입력할 수 있어요');
+        }).catch(e => {
+          const code = (e && e.code) || '';
+          toast(/too-many-requests/.test(code) ? '여러 번 틀려서 잠시 막혔어요. 조금 뒤에 다시 해 주세요.'
+            : /network/.test(code) ? '인터넷 연결을 확인해 주세요.'
+            : '비밀번호가 맞지 않아요.');
+          const inp = $('#dform input'); if (inp) { inp.value = ''; inp.focus(); }
+        }).finally(() => { trying = false; });
+        return false;
+      }
+    });
+  };
+  let firstAuth = true;
+  auth.onAuthStateChanged(u => {
+    fbUser = u; readOnly = !u;
+    btn.textContent = u ? '로그아웃' : '선생님 로그인';
+    firstAuth = false;
+    applyReadOnly();
+  });
+  startDb(firebase.firestore());
+  applyReadOnly();
+}
+
+setEditing();
+renderTitle();
+if (window.claude && typeof window.claude.use === 'function') {
+  const wait = new Promise(r => setTimeout(() => r(null), 12000));
+  Promise.race([window.claude.use('db').catch(() => null), wait])
+    .then(store => store ? startDb(store) : startLocal());
+} else if (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.projectId) {
+  startFirebase(window.FIREBASE_CONFIG);
+} else {
+  startLocal();
+}
+}
+</script>
+</body>
+</html>

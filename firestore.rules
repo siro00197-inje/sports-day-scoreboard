@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 누구나 점수를 볼 수 있고,
+    // 입력용 공용 계정(비밀번호로 로그인)만 점수를 바꿀 수 있습니다.
+    // 이메일은 firebase-config.js의 SCOREBOARD_LOGIN_EMAIL과 같아야 합니다.
+    function isTeacher() {
+      return request.auth != null
+        && request.auth.token.email == 'teacher@scoreboard.app';
+    }
+    match /classes/{id} {
+      allow read: if true;
+      allow write: if isTeacher();
+    }
+    match /meta/{id} {
+      allow read: if true;
+      allow write: if isTeacher();
+    }
+  }
+}
